@@ -230,8 +230,21 @@ export async function logoutUser() {
   sessionStorage.removeItem('ssse_student_session');
 }
 
+function handleAdminAuthError(err) {
+  if (err.response?.status === 401 || err.response?.status === 403) {
+    sessionStorage.removeItem('ssse_admin_session');
+    if (typeof window !== 'undefined' && window.location.pathname !== '/admin/login') {
+      window.location.href = '/admin/login';
+    }
+  }
+  throw new Error(err.response?.data?.message || 'Unable to verify admin session.');
+}
+
 // Admin Portal Endpoints
 export async function loginAdmin({ identifier, password, academicWing }) {
+  if (!identifier?.trim() || !password?.trim()) {
+    throw new Error('Please enter both your staff ID/email and password.');
+  }
   try {
     const { data } = await api.post('/auth/admin/login', {
       identifier,
@@ -245,21 +258,10 @@ export async function loginAdmin({ identifier, password, academicWing }) {
     sessionStorage.setItem('ssse_admin_session', JSON.stringify(normalizedAdmin));
     return { admin: normalizedAdmin };
   } catch (err) {
-    if (err.response?.status === 401 || err.response?.status === 403) {
-      throw new Error(err.response.data?.message || 'Invalid staff credentials.');
-    }
-    if (!identifier?.trim() || !password?.trim()) {
-      throw new Error('Please enter both your staff ID/email and password.');
-    }
-    const previewAdmin = {
-      name: 'Academic Administrator (Preview)',
-      identifier: identifier.trim(),
-      role: 'School Administrator',
-      academicWing: academicWing || 'All Wings',
-      previewMode: true,
-    };
-    sessionStorage.setItem('ssse_admin_session', JSON.stringify(previewAdmin));
-    return { admin: previewAdmin };
+    sessionStorage.removeItem('ssse_admin_session');
+    throw new Error(
+      err.response?.data?.message || 'Authentication failed. Check credentials or server status.'
+    );
   }
 }
 
@@ -271,19 +273,8 @@ export async function fetchAdminDashboard() {
       recentApplications: (data.recentApplications || []).map(normalizeAdmission),
       pendingRequests: (data.pendingRequests || []).map(normalizeRequest),
     };
-  } catch {
-    return {
-      kpis: {
-        totalStudents: '1,240 (Placeholder)',
-        intakeDemand: 348,
-        pendingReview: MOCK_ADMIN_APPLICATIONS.filter((a) => a.status !== 'Approved').length,
-        studentServices: MOCK_ADMIN_REQUESTS.filter((r) => r.status !== 'Approved').length,
-        approvedSeats: 268,
-        facultyCount: '65 (Placeholder)',
-      },
-      recentApplications: MOCK_ADMIN_APPLICATIONS,
-      pendingRequests: MOCK_ADMIN_REQUESTS,
-    };
+  } catch (err) {
+    handleAdminAuthError(err);
   }
 }
 
@@ -297,11 +288,8 @@ export async function fetchAdminDeskData() {
       applications: (appsRes.data || []).map(normalizeAdmission),
       requests: (reqsRes.data || []).map(normalizeRequest),
     };
-  } catch {
-    return {
-      applications: MOCK_ADMIN_APPLICATIONS,
-      requests: MOCK_ADMIN_REQUESTS,
-    };
+  } catch (err) {
+    handleAdminAuthError(err);
   }
 }
 
@@ -311,8 +299,8 @@ export async function updateAdminItemStatus(type, id, payload) {
       type === 'application' ? `/admin/admissions/${id}` : `/admin/student-requests/${id}`;
     const { data } = await api.patch(endpoint, payload);
     return data;
-  } catch {
-    return { success: true, previewMode: true, id, ...payload };
+  } catch (err) {
+    handleAdminAuthError(err);
   }
 }
 

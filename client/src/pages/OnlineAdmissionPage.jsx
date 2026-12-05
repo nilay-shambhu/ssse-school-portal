@@ -11,23 +11,25 @@ const STEPS = [
   'Declaration & Submit',
 ];
 
+const INITIAL_FORM = {
+  firstName: '',
+  lastName: '',
+  dob: '',
+  gender: 'Prefer not to specify',
+  fatherName: '',
+  motherName: '',
+  guardianPhone: '',
+  guardianEmail: '',
+  address: '',
+  applyingStandard: 'Std. 1',
+  stream: 'General',
+  previousSchool: '',
+  consent: false,
+};
+
 export default function OnlineAdmissionPage() {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    dob: '',
-    gender: 'Prefer not to specify',
-    fatherName: '',
-    motherName: '',
-    guardianPhone: '',
-    guardianEmail: '',
-    address: '',
-    applyingStandard: 'Std. 1',
-    stream: 'General',
-    previousSchool: '',
-    consent: false,
-  });
+  const [form, setForm] = useState(INITIAL_FORM);
   const [documents, setDocuments] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -68,6 +70,7 @@ export default function OnlineAdmissionPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitted || submitting) return;
     for (let i = 0; i <= 2; i += 1) {
       const validationError = validateStep(i);
       if (validationError) {
@@ -94,6 +97,42 @@ export default function OnlineAdmissionPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleResetForm = () => {
+    setSubmitted(false);
+    setSubmittedRef(null);
+    setError('');
+    setForm(INITIAL_FORM);
+    setDocuments([]);
+    setStep(0);
+  };
+
+  const renderActionButton = () => {
+    if (step < STEPS.length - 1) {
+      return (
+        <button type="button" onClick={handleContinue} className="btn-primary">
+          Continue
+        </button>
+      );
+    }
+    if (submitted) {
+      return (
+        <div className="flex items-center gap-3">
+          <button type="button" disabled className="btn-primary opacity-75">
+            Application Submitted
+          </button>
+          <button type="button" onClick={handleResetForm} className="btn-secondary">
+            New Application
+          </button>
+        </div>
+      );
+    }
+    return (
+      <button type="submit" disabled={!form.consent || submitting} className="btn-primary">
+        {submitting ? 'Submitting...' : 'Submit Application'}
+      </button>
+    );
   };
 
   return (
@@ -303,7 +342,7 @@ export default function OnlineAdmissionPage() {
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase">
-                Stream (Std 11â€“12)
+                Stream (Std 11-12)
               </label>
               <select
                 className="input-field"
@@ -337,7 +376,7 @@ export default function OnlineAdmissionPage() {
               multiple
               files={documents}
               onChange={setDocuments}
-              helperText="PDF, JPG, JPEG, or PNG â€” Max 5 MB per file. Do not upload unmasked Aadhaar."
+              helperText="PDF, JPG, JPEG, or PNG - Max 5 MB per file. Do not upload unmasked Aadhaar."
             />
           </div>
         )}
@@ -347,7 +386,7 @@ export default function OnlineAdmissionPage() {
             <div className="rounded-xl bg-light-green p-4 text-sm text-charcoal">
               <p className="font-semibold text-dark-green">Application Summary</p>
               <p className="mt-1">
-                Applicant: {form.firstName} {form.lastName} â€¢ Applying for {form.applyingStandard} ({form.stream})
+                Applicant: {form.firstName} {form.lastName} - Applying for {form.applyingStandard} ({form.stream})
               </p>
               <p className="mt-1 text-xs text-on-surface-variant">
                 Documents attached: {documents.length} file(s)
@@ -357,6 +396,7 @@ export default function OnlineAdmissionPage() {
               <input
                 type="checkbox"
                 checked={form.consent}
+                disabled={submitted}
                 onChange={(e) => {
                   setError('');
                   setForm({ ...form, consent: e.target.checked });
@@ -383,51 +423,7 @@ export default function OnlineAdmissionPage() {
           >
             Previous
           </button>
-          {step < STEPS.length - 1 ? (
-            <button type="button" onClick={handleContinue} className="btn-primary">
-              Continue
-            </button>
-          ) : (
-            {submitted ? (
-              <div className="flex items-center gap-3">
-                <button type="button" disabled className="btn-primary opacity-75">
-                  Application Submitted
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmitted(false);
-                    setSubmittedRef(null);
-                    setError('');
-                    setForm({
-                      firstName: '',
-                      lastName: '',
-                      dob: '',
-                      gender: 'Prefer not to specify',
-                      fatherName: '',
-                      motherName: '',
-                      guardianPhone: '',
-                      guardianEmail: '',
-                      address: '',
-                      applyingStandard: 'Std. 1',
-                      stream: 'General',
-                      previousSchool: '',
-                      consent: false,
-                    });
-                    setDocuments([]);
-                    setStep(0);
-                  }}
-                  className="btn-secondary"
-                >
-                  New Application
-                </button>
-              </div>
-            ) : (
-              <button type="submit" disabled={!form.consent || submitting} className="btn-primary">
-                {submitting ? 'Submitting...' : 'Submit Application'}
-              </button>
-            )}
-          )}
+          {renderActionButton()}
         </div>
       </form>
 

@@ -47,7 +47,10 @@ export const uploadDocuments = multer({
 }).array('documents', 6);
 
 export async function uploadBuffersToCloudinary(files = [], folder = 'ssse/documents') {
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  const hasCloudinary = Boolean(CLOUDINARY_CLOUD_NAME && CLOUDINARY_API_KEY && CLOUDINARY_API_SECRET);
   const uploaded = [];
+
   for (const file of files) {
     const ext = path.extname(file.originalname).toLowerCase();
     if (!hasValidSignature(file.buffer, ext)) {
@@ -55,6 +58,17 @@ export async function uploadBuffersToCloudinary(files = [], folder = 'ssse/docum
     }
 
     const sanitizedName = sanitizeFilename(file.originalname);
+    if (!hasCloudinary) {
+      uploaded.push({
+        url: '',
+        publicId: '',
+        originalName: sanitizedName,
+        mimeType: file.mimetype,
+        size: file.size,
+      });
+      continue;
+    }
+
     const result = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {

@@ -31,10 +31,55 @@ export default function OnlineAdmissionPage() {
   const [documents, setDocuments] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState(null);
+  const [error, setError] = useState('');
+
+  const validateStep = (currentStep) => {
+    if (currentStep === 0) {
+      if (!form.firstName.trim()) return 'Student First Name is required.';
+      if (!form.lastName.trim()) return 'Student Last Name is required.';
+      if (!form.dob) return 'Date of Birth is required.';
+    }
+    if (currentStep === 1) {
+      if (!form.fatherName.trim()) return "Father's Full Name is required.";
+      if (!form.motherName.trim()) return "Mother's Full Name is required.";
+      if (!form.guardianPhone.trim()) return 'Primary Contact Mobile is required.';
+      if (!form.guardianEmail.trim()) return 'Parent Email is required.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.guardianEmail.trim())) {
+        return 'Please enter a valid Parent Email address.';
+      }
+      if (!form.address.trim()) return 'Residential Address is required.';
+    }
+    if (currentStep === 2) {
+      if (!form.applyingStandard) return 'Applying Standard is required.';
+    }
+    return '';
+  };
+
+  const handleContinue = () => {
+    const validationError = validateStep(step);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    setError('');
+    setStep((s) => s + 1);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.consent) return;
+    for (let i = 0; i <= 2; i += 1) {
+      const validationError = validateStep(i);
+      if (validationError) {
+        setStep(i);
+        setError(validationError);
+        return;
+      }
+    }
+    if (!form.consent) {
+      setError('Please confirm the declaration checkbox before submitting.');
+      return;
+    }
+    setError('');
     setSubmitting(true);
     try {
       const payload = new FormData();
@@ -42,6 +87,8 @@ export default function OnlineAdmissionPage() {
       documents.forEach((d) => payload.append('documents', d));
       const res = await submitAdmissionApplication(payload);
       setSubmittedRef(res);
+    } catch (err) {
+      setError(err.message || 'Unable to submit admission application.');
     } finally {
       setSubmitting(false);
     }
@@ -57,18 +104,22 @@ export default function OnlineAdmissionPage() {
           Online Admission Application
         </h1>
         <p className="text-sm text-on-surface-variant">
-          Complete all 5 steps below. In line with identity data minimization, full Aadhaar numbers
-          are not required online.
+          Complete all 5 steps below. Fields marked with <span className="text-red-600">*</span> are
+          compulsory. In line with identity data minimization, full Aadhaar numbers are not required online.
         </p>
       </div>
 
-      {/* Stepper */}
       <div className="mb-8 grid grid-cols-2 gap-2 sm:grid-cols-5">
         {STEPS.map((label, idx) => (
           <button
             key={label}
             type="button"
-            onClick={() => idx <= step && setStep(idx)}
+            onClick={() => {
+              if (idx <= step) {
+                setError('');
+                setStep(idx);
+              }
+            }}
             className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
               idx === step
                 ? 'border-dark-green bg-dark-green text-white'
@@ -84,36 +135,57 @@ export default function OnlineAdmissionPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="card-surface space-y-6 p-6 sm:p-8">
+        {error && (
+          <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+            {error}
+          </div>
+        )}
+
         {step === 0 && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Student First Name</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Student First Name <span className="text-red-600">*</span>
+              </label>
               <input
                 type="text"
                 required
                 className="input-field"
                 value={form.firstName}
-                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, firstName: e.target.value });
+                }}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Student Last Name</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Student Last Name <span className="text-red-600">*</span>
+              </label>
               <input
                 type="text"
                 required
                 className="input-field"
                 value={form.lastName}
-                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, lastName: e.target.value });
+                }}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Date of Birth</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Date of Birth <span className="text-red-600">*</span>
+              </label>
               <input
                 type="date"
                 required
                 className="input-field"
                 value={form.dob}
-                onChange={(e) => setForm({ ...form, dob: e.target.value })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, dob: e.target.value });
+                }}
               />
             </div>
             <div>
@@ -134,53 +206,78 @@ export default function OnlineAdmissionPage() {
         {step === 1 && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Father&apos;s Full Name</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Father&apos;s Full Name <span className="text-red-600">*</span>
+              </label>
               <input
                 type="text"
                 required
                 className="input-field"
                 value={form.fatherName}
-                onChange={(e) => setForm({ ...form, fatherName: e.target.value })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, fatherName: e.target.value });
+                }}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Mother&apos;s Full Name</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Mother&apos;s Full Name <span className="text-red-600">*</span>
+              </label>
               <input
                 type="text"
                 required
                 className="input-field"
                 value={form.motherName}
-                onChange={(e) => setForm({ ...form, motherName: e.target.value })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, motherName: e.target.value });
+                }}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Primary Contact Mobile</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Primary Contact Mobile <span className="text-red-600">*</span>
+              </label>
               <input
                 type="tel"
                 required
                 className="input-field"
                 value={form.guardianPhone}
-                onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, guardianPhone: e.target.value });
+                }}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Parent Email</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Parent Email <span className="text-red-600">*</span>
+              </label>
               <input
                 type="email"
                 required
                 className="input-field"
                 value={form.guardianEmail}
-                onChange={(e) => setForm({ ...form, guardianEmail: e.target.value })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, guardianEmail: e.target.value });
+                }}
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Residential Address</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Residential Address <span className="text-red-600">*</span>
+              </label>
               <textarea
                 rows={2}
                 required
                 className="input-field"
                 value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, address: e.target.value });
+                }}
               />
             </div>
           </div>
@@ -189,7 +286,9 @@ export default function OnlineAdmissionPage() {
         {step === 2 && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Applying Standard</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Applying Standard <span className="text-red-600">*</span>
+              </label>
               <select
                 className="input-field"
                 value={form.applyingStandard}
@@ -201,7 +300,9 @@ export default function OnlineAdmissionPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase">Stream (Std 11–12)</label>
+              <label className="mb-1.5 block text-xs font-semibold uppercase">
+                Stream (Std 11–12)
+              </label>
               <select
                 className="input-field"
                 value={form.stream}
@@ -254,7 +355,10 @@ export default function OnlineAdmissionPage() {
               <input
                 type="checkbox"
                 checked={form.consent}
-                onChange={(e) => setForm({ ...form, consent: e.target.checked })}
+                onChange={(e) => {
+                  setError('');
+                  setForm({ ...form, consent: e.target.checked });
+                }}
                 className="mt-1 h-4 w-4 rounded border-dark-green text-primary-green"
               />
               <span>
@@ -269,13 +373,16 @@ export default function OnlineAdmissionPage() {
           <button
             type="button"
             disabled={step === 0}
-            onClick={() => setStep((s) => s - 1)}
+            onClick={() => {
+              setError('');
+              setStep((s) => s - 1);
+            }}
             className="btn-secondary"
           >
             Previous
           </button>
           {step < STEPS.length - 1 ? (
-            <button type="button" onClick={() => setStep((s) => s + 1)} className="btn-primary">
+            <button type="button" onClick={handleContinue} className="btn-primary">
               Continue
             </button>
           ) : (

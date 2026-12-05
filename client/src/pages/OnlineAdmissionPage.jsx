@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import FileDropzone from '../components/FileDropzone';
 import Modal from '../components/Modal';
 import { submitAdmissionApplication } from '../services/api';
@@ -30,6 +30,7 @@ export default function OnlineAdmissionPage() {
   });
   const [documents, setDocuments] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [submittedRef, setSubmittedRef] = useState(null);
   const [error, setError] = useState('');
 
@@ -86,6 +87,7 @@ export default function OnlineAdmissionPage() {
       Object.entries(form).forEach(([k, v]) => payload.append(k, v));
       documents.forEach((d) => payload.append('documents', d));
       const res = await submitAdmissionApplication(payload);
+      setSubmitted(true);
       setSubmittedRef(res);
     } catch (err) {
       setError(err.message || 'Unable to submit admission application.');
@@ -301,7 +303,7 @@ export default function OnlineAdmissionPage() {
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase">
-                Stream (Std 11–12)
+                Stream (Std 11â€“12)
               </label>
               <select
                 className="input-field"
@@ -335,7 +337,7 @@ export default function OnlineAdmissionPage() {
               multiple
               files={documents}
               onChange={setDocuments}
-              helperText="PDF, JPG, JPEG, or PNG — Max 5 MB per file. Do not upload unmasked Aadhaar."
+              helperText="PDF, JPG, JPEG, or PNG â€” Max 5 MB per file. Do not upload unmasked Aadhaar."
             />
           </div>
         )}
@@ -345,7 +347,7 @@ export default function OnlineAdmissionPage() {
             <div className="rounded-xl bg-light-green p-4 text-sm text-charcoal">
               <p className="font-semibold text-dark-green">Application Summary</p>
               <p className="mt-1">
-                Applicant: {form.firstName} {form.lastName} • Applying for {form.applyingStandard} ({form.stream})
+                Applicant: {form.firstName} {form.lastName} â€¢ Applying for {form.applyingStandard} ({form.stream})
               </p>
               <p className="mt-1 text-xs text-on-surface-variant">
                 Documents attached: {documents.length} file(s)
@@ -386,9 +388,45 @@ export default function OnlineAdmissionPage() {
               Continue
             </button>
           ) : (
-            <button type="submit" disabled={!form.consent || submitting} className="btn-primary">
-              {submitting ? 'Submitting...' : 'Submit Application'}
-            </button>
+            {submitted ? (
+              <div className="flex items-center gap-3">
+                <button type="button" disabled className="btn-primary opacity-75">
+                  Application Submitted
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmitted(false);
+                    setSubmittedRef(null);
+                    setError('');
+                    setForm({
+                      firstName: '',
+                      lastName: '',
+                      dob: '',
+                      gender: 'Prefer not to specify',
+                      fatherName: '',
+                      motherName: '',
+                      guardianPhone: '',
+                      guardianEmail: '',
+                      address: '',
+                      applyingStandard: 'Std. 1',
+                      stream: 'General',
+                      previousSchool: '',
+                      consent: false,
+                    });
+                    setDocuments([]);
+                    setStep(0);
+                  }}
+                  className="btn-secondary"
+                >
+                  New Application
+                </button>
+              </div>
+            ) : (
+              <button type="submit" disabled={!form.consent || submitting} className="btn-primary">
+                {submitting ? 'Submitting...' : 'Submit Application'}
+              </button>
+            )}
           )}
         </div>
       </form>

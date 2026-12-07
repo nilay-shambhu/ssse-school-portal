@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Toast from '../components/Toast';
 import { fetchAdminDeskData, updateAdminItemStatus } from '../services/api';
@@ -217,7 +217,7 @@ export default function AdminDeskPage() {
                 <p className="mt-1 font-semibold text-charcoal">{item.studentName}</p>
                 <p className="text-xs text-on-surface-variant">
                   {activeTab === 'admissions'
-                    ? `${item.applyingStandard} • ${item.stream}`
+                    ? `${item.applyingStandard} â€¢ ${item.stream}`
                     : item.requestType}
                 </p>
               </button>
@@ -271,9 +271,24 @@ export default function AdminDeskPage() {
                           className="flex items-center justify-between rounded-lg bg-surface-container-low px-3 py-2 text-xs"
                         >
                           <span>{doc.name}</span>
-                          <span className={doc.verified ? 'font-semibold text-dark-green' : 'text-tree-brown'}>
-                            {doc.verified ? 'Verified' : 'Pending Check'}
-                          </span>
+                          <div className="flex items-center gap-3">
+                      {doc.url ? (
+                        <a
+                          href={doc.url}
+                          download={doc.name || 'document'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-primary-green underline hover:text-dark-green"
+                        >
+                          Download
+                        </a>
+                      ) : (
+                        <span className="text-[11px] text-outline">No file URL</span>
+                      )}
+                      <span className={doc.verified ? 'font-semibold text-dark-green' : 'text-tree-brown'}>
+                        {doc.verified ? 'Verified' : 'Pending Check'}
+                      </span>
+                    </div>
                         </div>
                       ))}
                     </div>

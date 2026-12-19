@@ -1,4 +1,4 @@
-import path from 'path';
+﻿import path from 'path';
 import crypto from 'crypto';
 import multer from 'multer';
 import cloudinary from '../config/cloudinary.js';
@@ -73,7 +73,7 @@ export async function uploadBuffersToCloudinary(files = [], folder = 'ssse/docum
       const stream = cloudinary.uploader.upload_stream(
         {
           folder,
-          public_id: path.basename(sanitizedName, ext),
+          public_id: ext === '.pdf' ? sanitizedName : path.basename(sanitizedName, ext),
           resource_type: ext === '.pdf' ? 'raw' : 'image',
         },
         (error, res) => {

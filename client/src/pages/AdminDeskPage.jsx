@@ -79,6 +79,7 @@ export default function AdminDeskPage() {
     const res = await fetch(
       `${apiBase}/api/admin/submissions/${type}/${id}/documents/${docIndex}/download`,
       {
+	credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       }
     );

@@ -74,7 +74,7 @@ export default function AdminDeskPage() {
       '';
     const type = activeTab === 'requests' || item.requestId ? 'request' : 'admission';
     const id = item._id || item.id;
-    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+    const apiBase = (import.meta.env.VITE_API_URL || 'https://ssse-server.onrender.com').replace(/\/$/, '');
 
     const res = await fetch(
       `${apiBase}/api/admin/submissions/${type}/${id}/documents/${docIndex}/download`,
@@ -90,6 +90,11 @@ export default function AdminDeskPage() {
     }
 
     const blob = await res.blob();
+    const contentType = res.headers.get('content-type') || blob.type || '';
+    if (contentType.includes('text/html')) {
+      setToast('Download returned HTML instead of a PDF. Check VITE_API_URL and backend route mounting.');
+      return;
+    }
     const fallbackName = doc.originalName || doc.name || `document_${docIndex + 1}`;
     const fileName =
       doc.mimeType === 'application/pdf' && !fallbackName.toLowerCase().endsWith('.pdf')

@@ -66,6 +66,46 @@ export default function AdminDeskPage() {
     setToast(`${selectedItem.id} updated to "${newStatus}".`);
   };
 
+  const handleDownloadDocument = async (item, docIndex, doc) => {
+    const token =
+      localStorage.getItem('token') ||
+      localStorage.getItem('adminToken') ||
+      localStorage.getItem('ssse_admin_token') ||
+      '';
+    const type = activeTab === 'requests' || item.requestId ? 'request' : 'admission';
+    const id = item._id || item.id;
+    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+    const res = await fetch(
+      `${apiBase}/api/admin/submissions/${type}/${id}/documents/${docIndex}/download`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }
+    );
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setToast(err.message || `Download failed (${res.status})`);
+      return;
+    }
+
+    const blob = await res.blob();
+    const fallbackName = doc.originalName || doc.name || `document_${docIndex + 1}`;
+    const fileName =
+      doc.mimeType === 'application/pdf' && !fallbackName.toLowerCase().endsWith('.pdf')
+        ? `${fallbackName}.pdf`
+        : fallbackName;
+
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -217,7 +257,7 @@ export default function AdminDeskPage() {
                 <p className="mt-1 font-semibold text-charcoal">{item.studentName}</p>
                 <p className="text-xs text-on-surface-variant">
                   {activeTab === 'admissions'
-                    ? `${item.applyingStandard} â€¢ ${item.stream}`
+                    ? `${item.applyingStandard} · ${item.stream}`
                     : item.requestType}
                 </p>
               </button>
@@ -265,30 +305,28 @@ export default function AdminDeskPage() {
                       Document Audit Checklist
                     </h3>
                     <div className="space-y-1.5">
-                      {selectedItem.documents.map((doc) => (
+                      {selectedItem.documents.map((doc, docIndex) => (
                         <div
-                          key={doc.name}
+                          key={doc.publicId || doc.url || doc.name || docIndex}
                           className="flex items-center justify-between rounded-lg bg-surface-container-low px-3 py-2 text-xs"
                         >
-                          <span>{doc.name}</span>
+                          <span>{doc.originalName || doc.name || `Document ${docIndex + 1}`}</span>
                           <div className="flex items-center gap-3">
-                      {doc.url ? (
-                        <a
-                          href={doc.url}
-                          download={doc.name || 'document'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-primary-green underline hover:text-dark-green"
-                        >
-                          Download
-                        </a>
-                      ) : (
-                        <span className="text-[11px] text-outline">No file URL</span>
-                      )}
-                      <span className={doc.verified ? 'font-semibold text-dark-green' : 'text-tree-brown'}>
-                        {doc.verified ? 'Verified' : 'Pending Check'}
-                      </span>
-                    </div>
+                            {doc.url || doc.publicId ? (
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadDocument(selectedItem, docIndex, doc)}
+                                className="font-semibold text-primary-green underline hover:text-dark-green"
+                              >
+                                Download
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-outline">No file URL</span>
+                            )}
+                            <span className={doc.verified ? 'font-semibold text-dark-green' : 'text-tree-brown'}>
+                              {doc.verified ? 'Verified' : 'Pending Check'}
+                            </span>
+                          </div>
                         </div>
                       ))}
                     </div>
